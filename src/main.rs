@@ -1,20 +1,20 @@
 mod utils;
 use anyhow::{Error, Result};
 use chrono::Local;
-use libnotify::init;
-use std::thread::sleep;
-use utils::*;
+use std::{fs, thread};
 
 fn main() -> Result<()> {
-    let content = std::fs::read_to_string("config.toml")?;
-    let config: Config = toml::from_str(&content)?;
+    let content = fs::read_to_string("config.toml")?;
+    let config: utils::Config = toml::from_str(&content)?;
 
-    init("remindr").map_err(Error::msg)?;
+    libnotify::init("remindr").map_err(Error::msg)?;
 
     loop {
-        let rn = Local::now();
+        let now = Local::now();
+        let tasks = utils::check_day(&config, &now);
 
-        check_day(&config, &rn);
-        sleep(wait_time(&rn));
+        utils::notify_user(tasks, &now, &config);
+        // thread::sleep(utils::wait_time(&now));
+        thread::sleep(utils::until_next_task(tasks, &now));
     }
 }

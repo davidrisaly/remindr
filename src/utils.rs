@@ -1,5 +1,3 @@
-#![allow(unused)]
-
 use chrono::{DateTime, Datelike, Local, Timelike, Weekday};
 use libnotify::Notification;
 use serde::Deserialize;
@@ -37,13 +35,28 @@ pub struct Task {
     pub time: Time,
 }
 
-pub fn wait_time(rn: &DateTime<Local>) -> Duration {
-    let wait = (60 - rn.second()) as u64;
-    Duration::from_secs(wait)
+#[allow(unused)]
+pub fn until_next_task(tasks: &Vec<Task>, now: &DateTime<Local>) -> Duration {
+    let next_task = tasks
+        .iter()
+        .filter(|task| {
+            u32::from(task.time.hour) >= now.hour() && u32::from(task.time.minute) == now.minute()
+        })
+        .min_by_key(|task| task.time.hour);
+
+    let duration = next_task
+        .map(|task| {
+            let secs_h = task.time.hour as u64 * 3600;
+            let secs_m = task.time.minute as u64 * 60;
+            Duration::from_secs(secs_h + secs_m)
+        })
+        .unwrap_or_else(|| Duration::from_secs(60 - now.second() as u64));
+
+    duration
 }
 
-pub fn check_day(config: &Config, rn: &DateTime<Local>) {
-    let tasks = match rn.weekday() {
+pub fn check_day<'a>(config: &'a Config, now: &DateTime<Local>) -> &'a Vec<Task> {
+    return match now.weekday() {
         Weekday::Mon => &config.schedule.monday,
         Weekday::Tue => &config.schedule.tuesday,
         Weekday::Wed => &config.schedule.wednesday,
@@ -52,18 +65,23 @@ pub fn check_day(config: &Config, rn: &DateTime<Local>) {
         Weekday::Sat => &config.schedule.saturday,
         Weekday::Sun => &config.schedule.sunday,
     };
+}
 
+pub fn notify_user(tasks: &Vec<Task>, now: &DateTime<Local>, config: &Config) {
     tasks
         .iter()
         .filter(|task| {
             let time = task.time;
-            rn.hour() == time.hour.into() && rn.minute() == time.minute.into()
+            now.hour() == time.hour.into() && now.minute() == time.minute.into()
         })
         .for_each(|task| {
             let msg = format!("{}, it's time to do {}", &config.general.user, task.name);
             let n = Notification::new("remindr", Some(msg.as_str()), None);
             if n.show().is_err() {
                 eprintln!("Unable to show notification");
+            }
+            if config.general.bell == true {
+                println!("everybody, bell is on!");
             }
         });
 }
