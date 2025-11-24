@@ -5,11 +5,10 @@ use std::{fs, thread};
 use utils::{config, general, notify};
 
 fn main() -> Result<()> {
-    let content = fs::read_to_string("config.toml")?;
+    let content = fs::read_to_string(general::check_path())?;
     let config: config::Config = toml::from_str(&content)?;
 
     libnotify::init("remindr").map_err(Error::msg)?;
-
     loop {
         let now = Local::now();
         let tasks = general::check_day(&config, &now);

@@ -1,6 +1,9 @@
 use crate::utils::config::{Config, Task};
+use anyhow::Result;
 use chrono::{DateTime, Local, Timelike};
 use libnotify::Notification;
+use rodio::{Decoder, OutputStreamBuilder, Sink};
+use std::fs::File;
 use std::time::Duration;
 
 pub fn until_next_task(tasks: &Vec<Task>, now: &DateTime<Local>) -> Duration {
@@ -36,8 +39,18 @@ pub fn notify_user(tasks: &Vec<Task>, now: &DateTime<Local>, config: &Config) {
                 eprintln!("Unable to show notification");
             }
             if config.general.bell == true {
-                crate::utils::audio::play(&config.general.ringtone)
-                    .expect("Unable to play notification sound");
+                playsound(&config.general.ringtone).expect("Unable to play notification sound");
             }
         });
+}
+
+pub fn playsound(filename: &str) -> Result<()> {
+    let stream_handle = OutputStreamBuilder::open_default_stream()?;
+    let sink = Sink::connect_new(stream_handle.mixer());
+    let file = File::open(filename)?;
+
+    sink.append(Decoder::try_from(file)?);
+    sink.sleep_until_end();
+
+    Ok(())
 }
