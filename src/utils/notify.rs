@@ -36,7 +36,7 @@ pub fn notify_user(tasks: &Vec<Task>, now: &DateTime<Local>, config: &Config) {
                 eprintln!("Unable to show notification");
             }
             if config.general.bell == true {
-                crate::utils::audio::play("default.mp3")
+                crate::utils::audio::play(&config.general.ringtone)
                     .expect("Unable to play notification sound");
             }
         });

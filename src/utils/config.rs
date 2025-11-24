@@ -10,9 +10,8 @@ pub struct Config {
 #[derive(Deserialize)]
 pub struct General {
     pub user: String,
-
-    #[allow(unused)]
     pub bell: bool,
+    pub ringtone: String,
 }
 
 #[derive(Deserialize)]
