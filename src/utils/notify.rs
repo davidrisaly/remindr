@@ -1,41 +1,8 @@
-use chrono::{DateTime, Datelike, Local, Timelike, Weekday};
+use crate::utils::config::{Config, Task};
+use chrono::{DateTime, Local, Timelike};
 use libnotify::Notification;
-use serde::Deserialize;
 use std::time::Duration;
-use toml::value::Time;
 
-#[derive(Deserialize)]
-pub struct Config {
-    pub general: General,
-    pub schedule: Schedule,
-}
-
-#[derive(Deserialize)]
-pub struct General {
-    pub user: String,
-
-    #[allow(unused)]
-    pub bell: bool,
-}
-
-#[derive(Deserialize)]
-pub struct Schedule {
-    pub monday: Vec<Task>,
-    pub tuesday: Vec<Task>,
-    pub wednesday: Vec<Task>,
-    pub thursday: Vec<Task>,
-    pub friday: Vec<Task>,
-    pub saturday: Vec<Task>,
-    pub sunday: Vec<Task>,
-}
-
-#[derive(Deserialize, Debug)]
-pub struct Task {
-    pub name: String,
-    pub time: Time,
-}
-
-#[allow(unused)]
 pub fn until_next_task(tasks: &Vec<Task>, now: &DateTime<Local>) -> Duration {
     let next_task = tasks
         .iter()
@@ -55,18 +22,6 @@ pub fn until_next_task(tasks: &Vec<Task>, now: &DateTime<Local>) -> Duration {
     duration
 }
 
-pub fn check_day<'a>(config: &'a Config, now: &DateTime<Local>) -> &'a Vec<Task> {
-    return match now.weekday() {
-        Weekday::Mon => &config.schedule.monday,
-        Weekday::Tue => &config.schedule.tuesday,
-        Weekday::Wed => &config.schedule.wednesday,
-        Weekday::Thu => &config.schedule.thursday,
-        Weekday::Fri => &config.schedule.friday,
-        Weekday::Sat => &config.schedule.saturday,
-        Weekday::Sun => &config.schedule.sunday,
-    };
-}
-
 pub fn notify_user(tasks: &Vec<Task>, now: &DateTime<Local>, config: &Config) {
     tasks
         .iter()
@@ -81,7 +36,8 @@ pub fn notify_user(tasks: &Vec<Task>, now: &DateTime<Local>, config: &Config) {
                 eprintln!("Unable to show notification");
             }
             if config.general.bell == true {
-                println!("everybody, bell is on!");
+                crate::utils::audio::play("default.mp3")
+                    .expect("Unable to play notification sound");
             }
         });
 }
