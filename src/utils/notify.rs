@@ -39,13 +39,13 @@ pub fn notify_user(tasks: &Vec<Task>, now: &DateTime<Local>, config: &Config) {
                 eprintln!("Unable to show notification");
             }
             if config.general.bell == true {
-                playsound(&config.general.ringtone)
+                play_sound(&config.general.ringtone)
                     .unwrap_or_else(|e| eprintln!("Unable to play notification sound: {e}"));
             }
         });
 }
 
-pub fn playsound(filename: &str) -> Result<()> {
+pub fn play_sound(filename: &str) -> Result<()> {
     let stream_handle = OutputStreamBuilder::open_default_stream()?;
     let sink = Sink::connect_new(stream_handle.mixer());
     let file = File::open(filename)?;
